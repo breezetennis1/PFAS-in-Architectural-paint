@@ -11,7 +11,8 @@ Generate county-level maps using the same style as the original mapping code:
 Inputs:
 - results/county/in_use_stock_county.csv
 - results/county/in_use_emission_county.csv
-- results/county/landfill_accu_county.csv
+- results/county/landfill_ac
+cu_county.csv
 - results/county/landfill_emission_county.csv
 - results/county/pc_in_use_stock_county.csv
 - results/county/pc_in_use_emission_county.csv
@@ -271,6 +272,14 @@ def main():
         .clip(lower=0)
     )
 
+    # Landfill emissions are mapped in kg/year (model outputs are in tonnes)
+    emission_year_columns = [c for c in year_columns if c in landfill_emission_county.columns]
+    landfill_emission_county[emission_year_columns] = (
+        landfill_emission_county[emission_year_columns]
+        .apply(pd.to_numeric, errors="coerce")
+        * 1000
+    )
+
     df_list = [
         in_use_stock_county,
         in_use_emission_county,
@@ -293,7 +302,7 @@ def main():
         "tonnes",
         "tonnes/year",
         "tonnes",
-        "tonnes/year",
+        "kg/year",
         "g/cap",
         "mg/cap/year",
     ]

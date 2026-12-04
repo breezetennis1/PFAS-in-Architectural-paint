@@ -64,8 +64,11 @@ def plot_low_central_high(pfas_low, pfas_mean, pfas_high):
         "In-use Stock\n(tonnes)",
         "In-use Emission\n(tonnes/year)",
         "Landfill Accumulation\n(tonnes)",
-        "Landfill Emission\n(tonnes/year)",
+        "Landfill Emission\n(kg/year)",
     ]
+
+    # plotting scale per panel (model outputs are in tonnes)
+    scales = [1, 1, 1, 1000]
 
     labels = ["(a)", "(b)", "(c)", "(d)"]
 
@@ -80,7 +83,7 @@ def plot_low_central_high(pfas_low, pfas_mean, pfas_high):
     for i, ax in enumerate(axs.flat):
         ax.plot(
             pfas_low["year"],
-            pfas_low[columns[i]],
+            pfas_low[columns[i]] * scales[i],
             color=colors[0],
             linestyle="-",
             linewidth=2.5,
@@ -89,7 +92,7 @@ def plot_low_central_high(pfas_low, pfas_mean, pfas_high):
 
         ax.plot(
             pfas_mean["year"],
-            pfas_mean[columns[i]],
+            pfas_mean[columns[i]] * scales[i],
             color=colors[1],
             linestyle="-",
             linewidth=2.5,
@@ -98,7 +101,7 @@ def plot_low_central_high(pfas_low, pfas_mean, pfas_high):
 
         ax.plot(
             pfas_high["year"],
-            pfas_high[columns[i]],
+            pfas_high[columns[i]] * scales[i],
             color=colors[2],
             linestyle="-",
             linewidth=3,
@@ -197,7 +200,8 @@ def plot_stacked(df, scenario_name, panel_labels):
                 "Volatile (LFG)",
                 "Nonvolatile (Leachate)",
             ],
-            "ylabel": "Landfill Emission\n(tonnes/year)",
+            "ylabel": "Landfill Emission\n(kg/year)",
+            "scale": 1000,
         },
     ]
 
@@ -214,8 +218,9 @@ def plot_stacked(df, scenario_name, panel_labels):
     for i, ax in enumerate(axs):
         stack_cols = plots[i]["stack_cols"]
         stack_labels = plots[i]["stack_labels"]
+        scale = plots[i].get("scale", 1)
 
-        y = df[stack_cols].to_numpy().T
+        y = df[stack_cols].to_numpy().T * scale
 
         ax.stackplot(
             years,
@@ -224,7 +229,7 @@ def plot_stacked(df, scenario_name, panel_labels):
             colors=colors[: len(stack_cols)],
         )
 
-        total = df[stack_cols].sum(axis=1)
+        total = df[stack_cols].sum(axis=1) * scale
         ax.plot(
             years,
             total,

@@ -36,6 +36,10 @@ CT_PAINT_DIR = CT_RESULTS_DIR / "annual_discarded_paint_mass"
 CT_POPULATION_DIR = CENSUS_TRACT_INPUT_DIR / "census_tract_population_2000_2060"
 CT_CAPAREA_FILE = CENSUS_TRACT_INPUT_DIR / "County_W_CapArea.csv"
 
+# Average waste mass per unit landfill surface area (t/ha).
+# Lang et al. (2017), Table 4: 0.14 Tg/ha, with 1 Tg = 1e6 t.
+LANDFILL_SA = 1.4e5
+
 for folder in [
     PROCESSED_NATIONAL_DIR,
     PROCESSED_COUNTY_DIR,

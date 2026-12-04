@@ -17,7 +17,9 @@ Output:
 - results/figures/landfill_maps/Figure_4_landfill_combined.png
 """
 
+import html
 import sys
+import textwrap
 from pathlib import Path
 
 import numpy as np
@@ -53,10 +55,35 @@ TYPE_COLORS = {
 }
 
 
-HIGHLIGHT_COLORS = {
-    "Keegan Landfill, NJ": "#c44e52",
-    "Dunn C&D LF, NY": "#4c72b0",
-    "City of Livonia Landfill, MI": "#55a868",
+# colors for the top-ranked landfills in HIGHLIGHT_YEAR (rank 1, 2, 3)
+HIGHLIGHT_YEAR = "2060"
+HIGHLIGHT_COLORS = ["#c44e52", "#4c72b0", "#55a868"]
+N_HIGHLIGHT = len(HIGHLIGHT_COLORS)
+
+# fraction of the map width by which the maps are shifted right,
+# leaving room for the legends at the lower left
+MAP_X_SHIFT = 0.14
+
+HIGHLIGHT_FONTSIZE = 13
+HIGHLIGHT_LABEL_WIDTH = 30
+
+# optional short display names for long facility names (labels only;
+# ranking is unaffected). Names not listed here use the Company column.
+DISPLAY_NAME_OVERRIDES = {
+    "Charles M Hinton Jr Regional Landfill and Wood Recycling Facility":
+        "Hinton Regional Landfill",
+}
+
+
+STATE_FIPS_TO_ABBR = {
+    1: "AL", 2: "AK", 4: "AZ", 5: "AR", 6: "CA", 8: "CO", 9: "CT",
+    10: "DE", 11: "DC", 12: "FL", 13: "GA", 15: "HI", 16: "ID", 17: "IL",
+    18: "IN", 19: "IA", 20: "KS", 21: "KY", 22: "LA", 23: "ME", 24: "MD",
+    25: "MA", 26: "MI", 27: "MN", 28: "MS", 29: "MO", 30: "MT", 31: "NE",
+    32: "NV", 33: "NH", 34: "NJ", 35: "NM", 36: "NY", 37: "NC", 38: "ND",
+    39: "OH", 40: "OK", 41: "OR", 42: "PA", 44: "RI", 45: "SC", 46: "SD",
+    47: "TN", 48: "TX", 49: "UT", 50: "VT", 51: "VA", 53: "WA", 54: "WV",
+    55: "WI", 56: "WY", 72: "PR",
 }
 
 
@@ -86,9 +113,10 @@ def find_state_boundaries():
         if p.exists():
             states = gpd.read_file(p)
             states = states[["NAME", "STATEFP", "geometry"]].copy()
+            # keep contiguous U.S. only (drop AK, HI and territories)
             states = states[
-                ~states["NAME"].isin(
-                    ["Alaska", "Hawaii", "Puerto Rico"]
+                ~states["STATEFP"].isin(
+                    ["02", "15", "72", "78", "60", "66", "69"]
                 )
             ].copy()
             return states.to_crs("EPSG:5070")
@@ -167,56 +195,47 @@ def load_landfill_results(filename):
     return gdf.to_crs("EPSG:5070")
 
 
+def make_landfill_label(row):
+    """
+    Build a display label such as "Keegan Landfill, NJ".
+    """
+
+    name = html.unescape(str(row.get("Company", ""))).strip()
+    name = DISPLAY_NAME_OVERRIDES.get(name, name)
+
+    state = pd.to_numeric(row.get("State"), errors="coerce")
+    abbr = STATE_FIPS_TO_ABBR.get(int(state)) if pd.notna(state) else None
+
+    label = f"{name}, {abbr}" if abbr else name
+
+    return textwrap.fill(label, width=HIGHLIGHT_LABEL_WIDTH)
+
+
 def find_highlight_landfills(gdf):
     """
-    Identify the three highlighted landfill trajectories.
+    Identify the top N_HIGHLIGHT landfills by value in HIGHLIGHT_YEAR.
 
-    If exact name matching fails, use top three facilities in 2060 as fallback.
+    Returns a dict {index: label} ordered by rank (highest first).
     """
 
-    if "Company" in gdf.columns:
-        company = gdf["Company"].fillna("").astype(str)
-    else:
-        company = pd.Series("", index=gdf.index)
+    top_idx = (
+        gdf[HIGHLIGHT_YEAR]
+        .astype(float)
+        .dropna()
+        .sort_values(ascending=False)
+        .head(N_HIGHLIGHT)
+        .index
+    )
 
-    matches = {
-        "Keegan Landfill, NJ": company.str.contains(
-            "Keegan",
-            case=False,
-            na=False,
-        ),
-        "Dunn C&D LF, NY": company.str.contains(
-            "Dunn",
-            case=False,
-            na=False,
-        ),
-        "City of Livonia Landfill, MI": company.str.contains(
-            "Livonia",
-            case=False,
-            na=False,
-        ),
+    highlighted = {
+        idx: make_landfill_label(gdf.loc[idx])
+        for idx in top_idx
     }
 
-    highlighted = {}
-
-    for label, mask in matches.items():
-        if mask.any():
-            idx = gdf.loc[mask, "2060"].astype(float).idxmax()
-            highlighted[idx] = label
-
-    if len(highlighted) < 3:
-        top_idx = (
-            gdf["2060"]
-            .astype(float)
-            .sort_values(ascending=False)
-            .head(3)
-            .index
-        )
-
-        fallback_labels = list(HIGHLIGHT_COLORS.keys())
-
-        for idx, label in zip(top_idx, fallback_labels):
-            highlighted.setdefault(idx, label)
+    print(f"Top {N_HIGHLIGHT} landfills in {HIGHLIGHT_YEAR}:")
+    for rank, (idx, label) in enumerate(highlighted.items(), start=1):
+        value = float(gdf.loc[idx, HIGHLIGHT_YEAR])
+        print(f"  {rank}. {label.replace(chr(10), ' ')}: {value:.4g}")
 
     return highlighted
 
@@ -338,6 +357,25 @@ def add_bubble_size_legend(
 # Plotting functions
 # =========================================================
 
+def get_map_extent(states, *gdfs, margin=0.05):
+    """
+    Common map extent: union of state boundaries and all landfill points,
+    padded like matplotlib's default autoscale margins.
+    """
+
+    bounds = np.vstack(
+        [states.total_bounds] + [g.total_bounds for g in gdfs]
+    )
+
+    minx, miny = bounds[:, 0].min(), bounds[:, 1].min()
+    maxx, maxy = bounds[:, 2].max(), bounds[:, 3].max()
+
+    dx = margin * (maxx - minx)
+    dy = margin * (maxy - miny)
+
+    return minx - dx, miny - dy, maxx + dx, maxy + dy
+
+
 def plot_map_panel(
     ax,
     states,
@@ -346,9 +384,12 @@ def plot_map_panel(
     size_factor,
     size_title,
     size_unit,
+    extent,
 ):
     """
     Plot landfill bubble map.
+
+    extent: (minx, miny, maxx, maxy) shared by all map panels.
     """
 
     states.plot(
@@ -380,6 +421,13 @@ def plot_map_panel(
         linewidth=0.25,
     )
 
+    # use a shared extent so all map panels align; shift the map right
+    # (legends are in axes coordinates and stay in place)
+    minx, miny, maxx, maxy = extent
+    shift = MAP_X_SHIFT * (maxx - minx)
+    ax.set_xlim(minx - shift, maxx - shift)
+    ax.set_ylim(miny, maxy)
+
     add_landfill_type_legend(ax)
     add_bubble_size_legend(
         ax=ax,
@@ -397,61 +445,69 @@ def plot_timeseries_panel(
     df,
     ylabel,
     highlighted,
-    annotation_mode,
 ):
     """
-    Plot all landfill trajectories and highlight three main facilities.
+    Plot all landfill trajectories and highlight the top-ranked facilities.
+
+    highlighted: dict {index: label} ordered by rank (highest first).
     """
 
     data = df[YEAR_COLS].astype(float)
 
     for idx, row in data.iterrows():
         if idx in highlighted:
-            label = highlighted[idx]
-            color = HIGHLIGHT_COLORS.get(label, "black")
+            continue
 
-            ax.plot(
-                YEARS,
-                row.values,
-                linewidth=2.4,
-                color=color,
-                zorder=3,
-            )
+        ax.plot(
+            YEARS,
+            row.values,
+            color="lightgrey",
+            linewidth=0.25,
+            alpha=0.45,
+            zorder=1,
+        )
 
-            y_end = row.iloc[-1]
+    for rank, idx in enumerate(highlighted):
+        ax.plot(
+            YEARS,
+            data.loc[idx].values,
+            linewidth=2.4,
+            color=HIGHLIGHT_COLORS[rank],
+            zorder=3,
+        )
 
-            if annotation_mode == "accumulation":
-                offsets = {
-                    "Keegan Landfill, NJ": (2041, y_end + 0.0),
-                    "Dunn C&D LF, NY": (2041, y_end - 0.6),
-                    "City of Livonia Landfill, MI": (2041, y_end - 1.2),
-                }
-            else:
-                offsets = {
-                    "Keegan Landfill, NJ": (2041, y_end + 0.0),
-                    "Dunn C&D LF, NY": (2041, y_end - 2500),
-                    "City of Livonia Landfill, MI": (2041, y_end - 4500),
-                }
+    ax.set_xlim([2000, 2060])
 
-            x_text, y_text = offsets.get(label, (2041, y_end))
+    # stack labels downward in rank order so they never overlap
+    y_min, y_max = ax.get_ylim()
+    ax_height_in = ax.get_position().height * ax.figure.get_figheight()
+    line_height = (
+        HIGHLIGHT_FONTSIZE * 1.25 / 72 / ax_height_in * (y_max - y_min)
+    )
+    gap = 0.3 * line_height
 
-            ax.annotate(
-                label,
-                xy=(YEARS[-1], y_end),
-                xytext=(x_text, y_text),
-                fontsize=13,
-                color=color,
-            )
+    prev_bottom = None
 
+    for rank, (idx, label) in enumerate(highlighted.items()):
+        y_end = data.loc[idx, YEAR_COLS[-1]]
+        n_lines = label.count("\n") + 1
+
+        if prev_bottom is None:
+            y_text = y_end
         else:
-            ax.plot(
-                YEARS,
-                row.values,
-                color="lightgrey",
-                linewidth=0.25,
-                alpha=0.45,
-                zorder=1,
-            )
+            y_text = min(y_end, prev_bottom - gap - n_lines * line_height)
+
+        ax.annotate(
+            label,
+            xy=(YEARS[-1], y_end),
+            xytext=(2041, y_text),
+            fontsize=HIGHLIGHT_FONTSIZE,
+            color=HIGHLIGHT_COLORS[rank],
+            va="bottom",
+            linespacing=1.0,
+        )
+
+        prev_bottom = y_text
 
     ax.set_facecolor("white")
 
@@ -480,7 +536,6 @@ def plot_timeseries_panel(
         labelsize=11,
     )
 
-    ax.set_xlim([2000, 2060])
     ax.set_ylabel(ylabel, fontsize=13, labelpad=6)
 
 
@@ -517,8 +572,14 @@ def make_combined_landfill_figure():
         "landfill_emission_final.csv"
     )
 
+    # emission data are g/year; plot in mg/year
+    emit_year_cols = [c for c in gdf_emit.columns if str(c).isdigit()]
+    gdf_emit[emit_year_cols] = gdf_emit[emit_year_cols].astype(float) * 1000
+
     highlighted_accu = find_highlight_landfills(gdf_accu)
     highlighted_emit = find_highlight_landfills(gdf_emit)
+
+    map_extent = get_map_extent(states, gdf_accu, gdf_emit)
 
     fig = plt.figure(figsize=(18, 10))
 
@@ -548,6 +609,7 @@ def make_combined_landfill_figure():
         size_factor=0.8,
         size_title="PFAS accumulation",
         size_unit="kg",
+        extent=map_extent,
     )
 
     for idx in highlighted_accu.keys():
@@ -581,7 +643,6 @@ def make_combined_landfill_figure():
         df=gdf_accu,
         ylabel="PFAS accumulation in landfills (tonnes)",
         highlighted=highlighted_accu,
-        annotation_mode="accumulation",
     )
 
     add_panel_label(
@@ -597,7 +658,6 @@ def make_combined_landfill_figure():
 
     ax_c = plt.subplot(gs[1, 0])
 
-    # emission data are already g/year
     map_size_values_emit = gdf_emit["2020"].astype(float)
 
     plot_map_panel(
@@ -607,7 +667,8 @@ def make_combined_landfill_figure():
         size_values=map_size_values_emit,
         size_factor=0.25,
         size_title="PFAS emission",
-        size_unit="g/year",
+        size_unit="mg/year",
+        extent=map_extent,
     )
 
     for idx in highlighted_emit.keys():
@@ -639,9 +700,8 @@ def make_combined_landfill_figure():
     plot_timeseries_panel(
         ax=ax_d,
         df=gdf_emit,
-        ylabel="PFAS landfill emission\n(g/year)",
+        ylabel="PFAS landfill emission\n(mg/year)",
         highlighted=highlighted_emit,
-        annotation_mode="emission",
     )
 
     add_panel_label(

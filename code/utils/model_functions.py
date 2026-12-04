@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import toeplitz
 
+from config import LANDFILL_SA
+
 
 def calibrate_fast_from_3h(f_fast=0.40, coverage=0.99):
     t3h_years = 3.0/(24*365.0)
@@ -135,7 +137,7 @@ def compute_pfas_predict(
     ratio_outdoor=0.33,
     height=2.85,
     paint_UsingDensity=37.1612,
-    SA=140,
+    SA=LANDFILL_SA,
     LG=2*(76/47),
     start_year=2000,
     end_year=2060
@@ -350,12 +352,12 @@ def compute_pfas_predict(
     # landfill stocks (tonnes)
     delta = (PFAS_predict['F7_vola_indoor'].astype(float)
              + PFAS_predict['F7_vola_outdoor'].astype(float)
-             - PFAS_predict['F8_vola_LFG'].astype(float) / 1000.0).fillna(0.0)
+             - PFAS_predict['F8_vola_LFG'].astype(float)).fillna(0.0)
     PFAS_predict['accu_LF_vola'] = delta.cumsum()
 
     delta = (PFAS_predict['F7_nonVola_indoor'].astype(float)
              + PFAS_predict['F7_nonVola_outdoor'].astype(float)
-             - PFAS_predict['F9_nonVola_leachate'].astype(float) / 1000.0).fillna(0.0)
+             - PFAS_predict['F9_nonVola_leachate'].astype(float)).fillna(0.0)
     PFAS_predict['accu_LF_nonVola'] = delta.cumsum()
 
     PFAS_predict["in_use_stock_total"] = PFAS_predict[["s_vola_indoor", "s_nonVola_indoor",

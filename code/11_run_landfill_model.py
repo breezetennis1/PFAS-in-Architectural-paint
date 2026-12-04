@@ -43,6 +43,7 @@ from config import (
     LANDFILL_RESULTS_DIR,
     SHAPEFILE_DIR,
     PROCESSED_NATIONAL_DIR,
+    LANDFILL_SA,
 )
 
 mpl.rcParams["font.family"] = "Arial"
@@ -301,7 +302,7 @@ def calculate_landfill_emissions(landfill_paint_assignment_final, params_scenari
             / 47
         )
         * 365
-        / 140
+        / LANDFILL_SA
         / 1e9
     )
 
@@ -324,7 +325,7 @@ def calculate_landfill_emissions(landfill_paint_assignment_final, params_scenari
             * msw_factor
         )
         * 365
-        / 140
+        / LANDFILL_SA
         / 1e9
     )
 

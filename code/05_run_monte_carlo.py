@@ -130,18 +130,19 @@ def plot_monte_carlo_summary(summary):
     fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharex=True)
     axes = axes.flatten()
 
+    # (column, y label, title, plotting scale; model outputs are in tonnes)
     plot_info = [
-        ("in_use_stock_total", "tonnes", "(a) In-use stock"),
-        ("in_use_emission_total", "tonnes/year", "(b) In-use emission"),
-        ("landfill_accu_total", "tonnes", "(c) Landfill accumulation"),
-        ("landfill_emission_total", "tonnes/year", "(d) Landfill emission"),
+        ("in_use_stock_total", "tonnes", "(a) In-use stock", 1),
+        ("in_use_emission_total", "tonnes/year", "(b) In-use emission", 1),
+        ("landfill_accu_total", "tonnes", "(c) Landfill accumulation", 1),
+        ("landfill_emission_total", "kg/year", "(d) Landfill emission", 1000),
     ]
 
-    for ax, (var, ylabel, title) in zip(axes, plot_info):
+    for ax, (var, ylabel, title, scale) in zip(axes, plot_info):
         x = summary["year"]
-        y_med = summary[f"{var}_median"]
-        y_low = summary[f"{var}_p2_5"]
-        y_high = summary[f"{var}_p97_5"]
+        y_med = summary[f"{var}_median"] * scale
+        y_low = summary[f"{var}_p2_5"] * scale
+        y_high = summary[f"{var}_p97_5"] * scale
 
         ax.plot(x, y_med, linewidth=1.8, label="Median")
         ax.fill_between(
