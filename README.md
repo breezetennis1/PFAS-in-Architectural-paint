@@ -211,7 +211,11 @@ Expected files include:
 ```text
 landfilllmopdata.xlsx
 WTS_FINAL.csv
+Precipitation_County_inch_1990-2060.csv
 ```
+
+`Precipitation_County_inch_1990-2060.csv` (county annual precipitation, inches) is used in Step 11 to estimate
+county-specific leachate generation rates.
 
 Processed landfill dataset:
 ```text
@@ -241,15 +245,21 @@ Expected structure:
 
 ```text
 data/input/shapefiles/
-└── tl_2018_us_county/
-    ├── tl_2018_us_county.shp
-    ├── tl_2018_us_county.shx
-    ├── tl_2018_us_county.dbf
-    ├── tl_2018_us_county.prj
+├── tl_2018_us_county/
+│   ├── tl_2018_us_county.shp
+│   ├── tl_2018_us_county.shx
+│   ├── tl_2018_us_county.dbf
+│   ├── tl_2018_us_county.prj
+│   └── ...
+└── tl_2020_us_state/
     └── ...
 ```
 
-These shapefiles are used for county-level mapping.
+These shapefiles are used for county-level mapping and landfill maps. They are not stored in the GitHub repository
+because of their size; they are included in the Zenodo dataset (see Data and Code Availability).
+
+Do not add other county layers (for example `USA_Counties`) to this folder: Step 11 uses `USA_Counties` if present,
+which changes the `State` column from abbreviations to full names and alters the facility labels in Figure 4.
 
 All mapping uses:
 
@@ -260,6 +270,26 @@ EPSG:5070
 for the contiguous United States.
 
 ---
+
+## Units and key constants
+
+| Output | Unit |
+|---|---|
+| National results (`results/national/PFAS_predict_national_*.csv`): stocks, accumulation | tonnes |
+| National results: annual flows and emissions (incl. `F8_vola_LFG`, `F9_nonVola_leachate`, `landfill_emission_total`) | tonnes/year |
+| National results: `paint_mass`, `demo_paintMass_*` | million kg (liquid paint as applied) |
+| County results (`results/county/*.csv`) | tonnes, tonnes/year (per-capita files: g/cap, mg/cap/year) |
+| Landfill-level results (`results/landfill/landfill_leachate_final.csv`, `landfill_LFG_final.csv`, `landfill_emission_final.csv`) | g/year |
+| Landfill-level assignment (`landfill_pfas_assignment_final.csv`, `landfill_paint_assignment_final.csv`) | kg |
+| Figures: national landfill emission panels (Figure 2D, 2H; Figures S1, S3) | kg/year |
+| Figures: Figure 4C legend / Figure 4D axis | mg/year / g/year |
+
+Key landfill constants (`code/config.py`, `code/utils/model_functions.py`):
+
+- `LANDFILL_SA = 1.4e5` t/ha: average waste mass per unit landfill surface area, 0.14 Tg/ha (Lang et al., 2017,
+  Environ. Sci. Technol. 51, 2197-2205, Table 4). Used in Equations 10 and 11 (landfill gas and leachate).
+- Leachate generation rate LG = 2 × P / 47 m3/ha/day, with P = annual precipitation in cm (national: 76 cm).
+- Landfill gas generation rate from LMOP (`LFG_gen_rate`, m3/ha/day); C&D landfills set to 0.1 × MSW.
 
 ## Parameter file
 
@@ -598,9 +628,12 @@ Outputs:
 
 ```text
 results/landfill/
-├── landfill_pfas_assignment_final.csv
-├── landfill_emission_final.csv
-├── landfill_validation_results.csv
+├── landfill_paint_assignment_final.csv      (kg)
+├── landfill_pfas_assignment_final.csv       (kg)
+├── landfill_leachate_final.csv              (g/year)
+├── landfill_LFG_final.csv                   (g/year)
+├── landfill_emission_final.csv              (g/year)
+├── landfill_assignment_validation_data.csv
 └── landfill_assignment_validation.png
 ```
 ---
@@ -664,14 +697,14 @@ Successfully tested scripts:
 07_make_national_figures.py
 08_make_county_maps.py
 09_prepare_landfill_inputs.py
-10_run_landfill_model.py
+11_run_landfill_model.py
 12_make_landfill_maps.py
 ```
 
 Optional / partially dependent workflow:
 
 ```text
-11_transportation_allocation.py
+10_transportation_allocation.py
 ```
 
 ---
@@ -698,21 +731,45 @@ The complete reproducible package, including:
 - uncertainty analysis results
 - figures
 
-has been archived at Zenodo:
+has been archived at Zenodo (all versions; resolves to the latest):
 
-DOI: https://doi.org/10.5281/zenodo.17969834
+DOI: https://doi.org/10.5281/zenodo.17969833
 
-The complete source code has been archived at:
+The complete source code has been archived at Zenodo (all versions; resolves to the latest):
 
-DOI: https://doi.org/10.5281/zenodo.17969575
+DOI: https://doi.org/10.5281/zenodo.17969574
+
+Use version 2.0.0 or later of both records. Version 1.0.0 corresponds to the model at initial submission
+(see Version History).
+
+# Version History
+
+## v2.0.0 (December 2026)
+
+- Code and data of the model used in the published article (2000–2060). Version 1.0.0 contained the model at
+  initial submission (2020–2060), whose results differ from the published article.
+- Correction of the average waste mass per unit landfill surface area (SA): 1.4 × 10^5 t/ha (0.14 Tg/ha; Lang et
+  al., 2017) instead of 140 t/ha. Landfill gas and leachate emissions are 1,000-fold lower than reported in the
+  originally published article (national landfill emissions in 2060: ~1.85 kg/year). Landfill accumulation, in-use
+  stocks and emissions, and all other results are unchanged. SA is defined once in `code/config.py`; the landfill
+  stock update subtracts landfill gas and leachate emissions directly (Equation 13).
+- Figures: landfill emission panels in kg/year (Figure 2D, 2H; Figures S1, S3); Figure 4C legend in mg/year and
+  Figure 4D in g/year; Figure 4D highlights the three facilities with the highest emissions in 2060; original
+  figure style restored (seaborn); `seaborn` added to `requirements.txt`.
+- `Precipitation_County_inch_1990-2060.csv` added to `data/input/landfill/`.
+
+## v1.0.0 (December 2025)
+
+- Initial release at manuscript submission.
 
 # Citation
 
 If you use this dataset or source code, please cite:
 
-Chen, M., Jiang, D., et al. (2026).
-PFAS in architectural paints in the United States:
-stocks, flows, emissions, and landfill accumulation (2000–2060).
+Chen, M., Gazmeh, H., Berrill, P., Qian, X., and Jiang, D. (2026).
+Delayed emissions dominate per- and polyfluoroalkyl substances' release from architectural coatings in US
+residential buildings. Chem Circularity 1, 100076. https://doi.org/10.1016/j.checir.2026.100076
+(see also the correction to this article).
 
 Please also cite the associated Zenodo records listed in the Data and Code Availability section.
 
