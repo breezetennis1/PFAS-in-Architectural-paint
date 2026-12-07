@@ -697,10 +697,14 @@ def make_combined_landfill_figure():
 
     ax_d = plt.subplot(gs[1, 1])
 
+    # time series in g/year (map legend in panel c stays in mg/year)
+    gdf_emit_g = gdf_emit.copy()
+    gdf_emit_g[emit_year_cols] = gdf_emit_g[emit_year_cols] / 1000
+
     plot_timeseries_panel(
         ax=ax_d,
-        df=gdf_emit,
-        ylabel="PFAS emission through landfill\nleachate & gas (mg/year)",
+        df=gdf_emit_g,
+        ylabel="PFAS emission through landfill\nleachate & gas (g/year)",
         highlighted=highlighted_emit,
     )
 
