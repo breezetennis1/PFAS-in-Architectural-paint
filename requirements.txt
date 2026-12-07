@@ -18,3 +18,4 @@ pyproj
 rtree
 jupyter
 notebook
+seaborn

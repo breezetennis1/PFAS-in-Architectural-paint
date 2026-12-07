@@ -700,7 +700,7 @@ def make_combined_landfill_figure():
     plot_timeseries_panel(
         ax=ax_d,
         df=gdf_emit,
-        ylabel="PFAS landfill emission\n(mg/year)",
+        ylabel="PFAS emission through landfill\nleachate & gas (mg/year)",
         highlighted=highlighted_emit,
     )
 

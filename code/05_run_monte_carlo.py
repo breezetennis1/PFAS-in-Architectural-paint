@@ -15,6 +15,10 @@ import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from scipy.stats import norm
+import seaborn as sns
+
+# Same global style as the original analysis script (explicit font sizes below override the scale)
+sns.set(style="white", font_scale=1.8, font="Arial")
 
 CODE_DIR = Path(__file__).resolve().parent
 sys.path.append(str(CODE_DIR))

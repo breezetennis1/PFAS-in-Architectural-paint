@@ -22,8 +22,10 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.ticker import ScalarFormatter, MaxNLocator
 import matplotlib as mpl
+import seaborn as sns
 
-mpl.rcParams["font.family"] = "Arial"
+# Same global style as the original analysis script (tick labels at 1.8x the default size)
+sns.set(style="white", font_scale=1.8, font="Arial")
 
 CODE_DIR = Path(__file__).resolve().parent
 sys.path.append(str(CODE_DIR))
@@ -75,7 +77,7 @@ def plot_low_central_high(pfas_low, pfas_mean, pfas_high):
     fig, axs = plt.subplots(
         1,
         4,
-        figsize=(28, 5),
+        figsize=(20, 5),
         sharex=True,
         constrained_layout=True,
     )
@@ -210,7 +212,7 @@ def plot_stacked(df, scenario_name, panel_labels):
     fig, axs = plt.subplots(
         1,
         4,
-        figsize=(28, 5),
+        figsize=(20, 5),
         sharex=True,
         constrained_layout=True,
     )
