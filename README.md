@@ -280,7 +280,8 @@ for the contiguous United States.
 | National results: `paint_mass`, `demo_paintMass_*` | million kg (liquid paint as applied) |
 | County results (`results/county/*.csv`) | tonnes, tonnes/year (per-capita files: g/cap, mg/cap/year) |
 | Landfill-level results (`results/landfill/landfill_leachate_final.csv`, `landfill_LFG_final.csv`, `landfill_emission_final.csv`) | g/year |
-| Landfill-level assignment (`landfill_pfas_assignment_final.csv`, `landfill_paint_assignment_final.csv`) | kg |
+| Landfill-level PFAS accumulation (`landfill_pfas_assignment_final.csv`) | tonnes |
+| Landfill-level paint mass accumulation (`landfill_paint_assignment_final.csv`) | kg |
 | Figures: national landfill emission panels (Figure 2D, 2H; Figures S1, S3) | kg/year |
 | Figures: Figure 4C legend / Figure 4D axis | mg/year / g/year |
 
@@ -629,7 +630,7 @@ Outputs:
 ```text
 results/landfill/
 ├── landfill_paint_assignment_final.csv      (kg)
-├── landfill_pfas_assignment_final.csv       (kg)
+├── landfill_pfas_assignment_final.csv       (tonnes)
 ├── landfill_leachate_final.csv              (g/year)
 ├── landfill_LFG_final.csv                   (g/year)
 ├── landfill_emission_final.csv              (g/year)
