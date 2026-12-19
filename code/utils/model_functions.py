@@ -87,22 +87,24 @@ def repaint_residual_matrix_nonvola(omega=0.005,
     return df
 
 
-def demo_residual_matrix_PaintMass(r=0.6,  # assuming that 40% of the paint mass is loss before demolition
+def demo_residual_matrix_PaintMass(r=0.6,  # solids content by mass: paint mass in demolition waste is dry mass
                                    start=1999,
                                    end=2060,
                                    repaint_every=5,
                                    first_col=2000):
     """
-    Non-volatile PFAS residual fraction (discrete, yearly):
-        S(t) = (1-omega)**t
-    Returns a Dataframe with rows = repaint cohorts, cols = calendar years.
-    Only future years are filled (age>0); pre-application and same-year cells are NaN
-    :param r:
-    :param start:
-    :param end:
-    :param repaint_every:
-    :param first_col:
-    :return:
+    Dry-mass fraction of the applied (liquid) paint in demolition waste, by repaint cohort and calendar year.
+    r is the solids content of paint by mass (0.6): water evaporates after application, so the paint mass sent
+    to landfills with demolished walls (demo_paintMass_*) is dry mass. PFAS flows (F7) are unaffected; they use
+    the applied paint mass with PFAS concentrations measured in liquid paint.
+    Returns a DataFrame with rows = repaint cohorts, cols = calendar years; only years after application are
+    filled (earlier cells are NaN).
+    :param r: solids content of paint by mass
+    :param start: first repaint year
+    :param end: last year
+    :param repaint_every: repaint interval (years)
+    :param first_col: first calendar year
+    :return: DataFrame
     """
     rows = np.arange(start, end + 1, repaint_every, dtype=int)  # 2000,2005,......, 2060
     cols = np.arange(first_col, end + 1, dtype=int)  # 2020......2060

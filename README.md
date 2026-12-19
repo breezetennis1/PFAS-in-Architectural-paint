@@ -277,11 +277,12 @@ for the contiguous United States.
 |---|---|
 | National results (`results/national/PFAS_predict_national_*.csv`): stocks, accumulation | tonnes |
 | National results: annual flows and emissions (incl. `F8_vola_LFG`, `F9_nonVola_leachate`, `landfill_emission_total`) | tonnes/year |
-| National results: `paint_mass`, `demo_paintMass_*` | million kg (liquid paint as applied) |
+| National results: `paint_mass`, `demo_*Wall_RepaintMass` | million kg (liquid paint as applied) |
+| National results: `demo_paintMass_*` (paint in demolition waste) | million kg (dry paint; 60% solids by mass) |
 | County results (`results/county/*.csv`) | tonnes, tonnes/year (per-capita files: g/cap, mg/cap/year) |
 | Landfill-level results (`results/landfill/landfill_leachate_final.csv`, `landfill_LFG_final.csv`, `landfill_emission_final.csv`) | g/year |
 | Landfill-level PFAS accumulation (`landfill_pfas_assignment_final.csv`) | tonnes |
-| Landfill-level paint mass accumulation (`landfill_paint_assignment_final.csv`) | kg |
+| Landfill-level paint mass accumulation (`landfill_paint_assignment_final.csv`) | kg (dry paint) |
 | Figures: national landfill emission panels (Figure 2D, 2H; Figures S1, S3) | kg/year |
 | Figures: Figure 4C legend / Figure 4D axis | mg/year / g/year |
 
@@ -758,6 +759,8 @@ Use version 2.0.0 or later of both records. Version 1.0.0 corresponds to the mod
   Figure 4D in g/year; Figure 4D highlights the three facilities with the highest emissions in 2060; original
   figure style restored (seaborn); `seaborn` added to `requirements.txt`.
 - `Precipitation_County_inch_1990-2060.csv` added to `data/input/landfill/`.
+- Documented that the paint mass in demolition waste and landfills (`demo_paintMass_*`, landfill paint mass) is
+  dry mass (solids content 60% by mass, `r` in `demo_residual_matrix_PaintMass`); no change to calculations.
 
 ## v1.0.0 (December 2025)
 
